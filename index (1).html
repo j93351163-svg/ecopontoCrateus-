@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoPonto Crateús - Gold Edition</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #00b894;
+            --secondary: #00cec9;
+            --accent: #fdcb6e;
+            --danger: #ff7675;
+            --royal: #6c5ce7;
+            --bg-gradient: linear-gradient(135deg, #00b894 0%, #0984e3 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body { background: var(--bg-gradient); background-attachment: fixed; min-height: 100vh; overflow-x: hidden; }
+
+        /* HEADER & GLASSMORPHISM */
+        header { 
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            padding: 20px; 
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.3);
+            position: sticky; top: 0; z-index: 1000;
+            color: white;
+        }
+
+        .user-stats-scroll {
+            display: flex; gap: 10px; overflow-x: auto; padding: 10px 0;
+            scrollbar-width: none;
+        }
+
+        .badge-premium {
+            background: white; color: var(--primary); padding: 10px 20px;
+            border-radius: 15px; font-weight: 800; white-space: nowrap;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        /* NAVEGAÇÃO FLUIDA */
+        nav { 
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            width: 90%; max-width: 500px;
+            background: white; border-radius: 25px; padding: 10px;
+            display: flex; justify-content: space-around;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2); z-index: 2000;
+        }
+        nav button { 
+            border: none; background: none; color: #b2bec3;
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; flex-direction: column; align-items: center; font-size: 0.7rem;
+        }
+        nav button i { font-size: 1.4rem; margin-bottom: 4px; }
+        nav button.active { color: var(--primary); transform: translateY(-10px) scale(1.2); }
+
+        /* SEÇÕES COM TRANSIÇÃO */
+        main { max-width: 800px; margin: 20px auto 100px; padding: 0 20px; }
+        section { display: none; animation: slideUp 0.5s ease-out forwards; }
+        section.active { display: block; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card { 
+            background: white; padding: 25px; border-radius: 30px; 
+            margin-bottom: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        /* GRID DE ITENS ECO */
+        .eco-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; }
+        .eco-item {
+            background: #f8f9fa; border: 2px solid #f1f2f6; border-radius: 20px;
+            padding: 15px 10px; text-align: center; cursor: pointer; transition: 0.3s;
+        }
+        .eco-item:active { transform: scale(0.9); }
+        .eco-item.selected { border-color: var(--primary); background: #e6fffb; color: var(--primary); }
+        .eco-item i { font-size: 1.8rem; margin-bottom: 8px; display: block; }
+
+        /* LOJA DE CUPONS ESTILIZADA */
+        .coupon-card {
+            border-radius: 20px; padding: 15px; position: relative;
+            background: white; border-left: 8px solid var(--primary);
+            display: flex; align-items: center; gap: 15px;
+            transition: 0.3s; box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        .coupon-card.gold { border-left-color: var(--accent); background: #fffdf5; }
+        .coupon-card.diamond { border-left-color: var(--royal); background: #f9f8ff; }
+        
+        .coupon-icon { width: 50px; height: 50px; border-radius: 12px; background: #f1f2f6; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+
+        .btn-redeem { 
+            background: var(--primary); color: white; border: none; padding: 8px 15px; 
+            border-radius: 10px; font-weight: bold; cursor: pointer; margin-left: auto;
+        }
+
+        #notif {
+            position: fixed; top: 30px; left: 50%; transform: translateX(-50%);
+            z-index: 3000; padding: 15px 30px; border-radius: 50px;
+            color: white; font-weight: bold; display: none; box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="notif"></div>
+
+    <header id="header-main" style="display:none;">
+        <h2 style="font-weight: 800; letter-spacing: -1px;">ECO CRATEÚS</h2>
+        <div class="user-stats-scroll">
+            <div class="badge-premium"><i class="fas fa-coins text-accent"></i> <span class="pts-display">0</span> pts</div>
+            <div class="badge-premium"><i class="fas fa-leaf"></i> <span id="stats-itens">0</span> itens</div>
+            <div class="badge-premium"><i class="fas fa-medal"></i> <span id="nivelUser">Nível 1</span></div>
+            <button onclick="logout()" class="badge-premium" style="background:var(--danger); color:white; border:none;">Sair</button>
+        </div>
+    </header>
+
+    <main>
+        <section id="login" class="active">
+            <div class="card" style="text-align: center; margin-top: 50px;">
+                <h1 style="font-size: 2.5rem; color: var(--primary); line-height: 1;">Eco<br>Crateús</h1>
+                <p style="margin: 20px 0; color: #636e72;">Sua reciclagem vira dinheiro real no comércio local.</p>
+                <input type="text" id="loginName" placeholder="Seu nome" style="width:100%; padding:15px; border-radius:15px; border:2px solid #eee; margin-bottom:15px; outline:none; text-align:center;">
+                <button class="btn-redeem" onclick="handleLogin()" style="width:100%; padding:15px; font-size:1.1rem">ENTRAR NO CLUBE</button>
+            </div>
+        </section>
+
+        <section id="home">
+            <div class="card" style="background: var(--royal); color: white;">
+                <h3>Bem-vindo, <span class="userName"></span>! 💎</h3>
+                <p>Nível: <b id="rank-text">Bronze</b></p>
+                <div style="height:8px; background: rgba(255,255,255,0.2); border-radius:10px; margin-top:15px;">
+                    <div id="progress-bar" style="height:100%; width:10%; background:white; border-radius:10px; transition:1s;"></div>
+                </div>
+            </div>
+            <h4 style="color:white; margin: 20px 0 10px;">Destaques em Crateús:</h4>
+            <div class="card">
+                <p>🚀 <b>Bônus:</b> Descarte 5 pilhas hoje e ganhe 50 pontos extras!</p>
+            </div>
+        </section>
+
+        <section id="reciclar">
+            <div class="card">
+                <h3 style="margin-bottom:20px"><i class="fas fa-recycle"></i> O que vai reciclar?</h3>
+                <div class="eco-grid">
+                    <div class="eco-item" onclick="sel(this, 150, 'Notebook/PC')"><i class="fas fa-laptop" style="color:#6c5ce7"></i>Notebook</div>
+                    <div class="eco-item" onclick="sel(this, 80, 'Smartphone')"><i class="fas fa-mobile-alt" style="color:#00b894"></i>Celular</div>
+                    <div class="eco-item" onclick="sel(this, 40, 'Teclado/Mouse')"><i class="fas fa-keyboard" style="color:#0984e3"></i>Acessórios</div>
+                    <div class="eco-item" onclick="sel(this, 25, 'Pilhas/Bat.')"><i class="fas fa-battery-half" style="color:#fdcb6e"></i>Pilhas</div>
+                    <div class="eco-item" onclick="sel(this, 100, 'TV/Monitor')"><i class="fas fa-tv" style="color:#d63031"></i>Monitor</div>
+                    <div class="eco-item" onclick="sel(this, 60, 'Fones/Cabos')"><i class="fas fa-headphones" style="color:#e84393"></i>Cabos</div>
+                    <div class="eco-item" onclick="sel(this, 20, 'Latinhas')"><i class="fas fa-wine-bottle" style="color:#fd79a8"></i>Alumínio</div>
+                    <div class="eco-item" onclick="sel(this, 15, 'Plásticos')"><i class="fas fa-prescription-bottle" style="color:#00cec9"></i>Plásticos</div>
+                    <div class="eco-item" onclick="sel(this, 10, 'Papelão')"><i class="fas fa-box" style="color:#e17055"></i>Papelão</div>
+                </div>
+                <button class="btn-redeem" onclick="confirmRecycle()" style="width:100%; margin-top:20px; padding:18px">CONFIRMAR E GANHAR</button>
+            </div>
+        </section>
+
+        <section id="recompensas">
+            <div class="user-stats-scroll" style="margin-bottom:15px">
+                <button onclick="renderStore('all')" class="badge-premium" style="border:none">Todos</button>
+                <button onclick="renderStore('comida')" class="badge-premium" style="border:none">🍔 Comida</button>
+                <button onclick="renderStore('servico')" class="badge-premium" style="border:none">🛠️ Serviços</button>
+                <button onclick="renderStore('lazer')" class="badge-premium" style="border:none">🎬 Lazer</button>
+            </div>
+            <div id="store-list" style="display:grid; gap:12px"></div>
+            
+            <h4 style="color:white; margin:30px 0 15px">Meus Cupons:</h4>
+            <div id="my-coupons" style="display:grid; gap:10px"></div>
+        </section>
+
+        <section id="ranking">
+            <div class="card">
+                <h3>🏆 Ranking Local</h3>
+                <div id="rankingList"></div>
+            </div>
+        </section>
+    </main>
+
+    <nav id="nav-main" style="display:none;">
+        <button onclick="showTab('home')" id="btn-home"><i class="fas fa-th-large"></i>Início</button>
+        <button onclick="showTab('reciclar')" id="btn-reciclar"><i class="fas fa-plus-circle"></i>Reciclar</button>
+        <button onclick="showTab('recompensas')" id="btn-recompensas"><i class="fas fa-ticket-alt"></i>Cupons</button>
+        <button onclick="showTab('ranking')" id="btn-ranking"><i class="fas fa-trophy"></i>Ranking</button>
+    </nav>
+
+    <script>
+        let state = {
+            currentUser: localStorage.getItem("eco_user") || null,
+            db: JSON.parse(localStorage.getItem("eco_db") || "{}"),
+            selPts: 0, selName: ""
+        };
+
+        const storeData = [
+            { cat: 'comida', name: 'Vale Burguer (Crateús)', pts: 300, icon: '🍔', tier: 'gold' },
+            { cat: 'comida', name: 'Açaí GG - Grátis', pts: 200, icon: '🍧', tier: 'silver' },
+            { cat: 'comida', name: 'Rodízio Pizza - 50% OFF', pts: 500, icon: '🍕', tier: 'diamond' },
+            { cat: 'comida', name: 'Café Expresso Grátis', pts: 80, icon: '☕', tier: 'silver' },
+            { cat: 'lazer', name: 'Cinema (Ingresso)', pts: 400, icon: '🎬', tier: 'gold' },
+            { cat: 'lazer', name: '1h de Boliche', pts: 600, icon: '🎳', tier: 'diamond' },
+            { cat: 'servico', name: 'Corte de Cabelo', pts: 250, icon: '✂️', tier: 'silver' },
+            { cat: 'servico', name: 'Lavagem de Moto', pts: 350, icon: '🏍️', tier: 'gold' },
+            { cat: 'servico', name: 'Recarga Celular R$20', pts: 800, icon: '📲', tier: 'diamond' },
+            { cat: 'servico', name: 'Aula Experimental JiuJitsu', pts: 100, icon: '🥋', tier: 'silver' },
+            { cat: 'comida', name: 'Combo Coxinha + Refri', pts: 120, icon: '🍗', tier: 'silver' },
+            { cat: 'lazer', name: 'Passeio Parque Aquático', pts: 1000, icon: '🏊', tier: 'diamond' }
+        ];
+
+        function notify(msg, color = 'var(--primary)') {
+            const n = document.getElementById("notif");
+            n.style.display = "block";
+            n.style.background = color;
+            n.innerText = msg;
+            setTimeout(() => n.style.display = "none", 3000);
+        }
+
+        function handleLogin() {
+            const name = document.getElementById("loginName").value.trim();
+            if(!name) return notify("Diga seu nome!", "var(--danger)");
+            if(!state.db[name]) state.db[name] = { points: 0, history: [], rewards: [] };
+            state.currentUser = name;
+            localStorage.setItem("eco_user", name);
+            localStorage.setItem("eco_db", JSON.stringify(state.db));
+            initApp();
+        }
+
+        function logout() { localStorage.removeItem("eco_user"); location.reload(); }
+
+        function showTab(id) {
+            document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+            document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+            document.getElementById(id).classList.add("active");
+            document.getElementById('btn-'+id).classList.add("active");
+            if(id === 'recompensas') renderStore('all');
+            updateUI();
+        }
+
+        function sel(el, pts, name) {
+            document.querySelectorAll('.eco-item').forEach(i => i.classList.remove('selected'));
+            el.classList.add('selected');
+            state.selPts = pts;
+            state.selName = name;
+        }
+
+        function confirmRecycle() {
+            if(state.selPts === 0) return notify("Selecione um item!", "var(--danger)");
+            const user = state.db[state.currentUser];
+            user.points += state.selPts;
+            user.history.push({ item: state.selName, pts: state.selPts });
+            localStorage.setItem("eco_db", JSON.stringify(state.db));
+            notify(`+${state.selPts} Pontos Ganhos! ✨`);
+            showTab('home');
+            state.selPts = 0;
+        }
+
+        function renderStore(cat) {
+            const list = document.getElementById("store-list");
+            const filtered = cat === 'all' ? storeData : storeData.filter(i => i.cat === cat);
+            list.innerHTML = filtered.map(item => `
+                <div class="coupon-card ${item.tier}">
+                    <div class="coupon-icon">${item.icon}</div>
+                    <div>
+                        <strong style="font-size:0.9rem">${item.name}</strong><br>
+                        <small style="color:var(--primary)">${item.pts} Pontos</small>
+                    </div>
+                    <button class="btn-redeem" onclick="redeem(${item.pts}, '${item.name}')">Resgatar</button>
+                </div>
+            `).join("");
+        }
+
+        function redeem(val, label) {
+            const user = state.db[state.currentUser];
+            if(user.points < val) return notify("Pontos insuficientes! ❌", "var(--danger)");
+            const code = "CRAT-" + Math.random().toString(36).substr(2, 5).toUpperCase();
+            user.points -= val;
+            user.rewards.unshift({ label, code });
+            localStorage.setItem("eco_db", JSON.stringify(state.db));
+            notify("Cupom Gerado! 🎟️");
+            updateUI();
+        }
+
+        function updateUI() {
+            const user = state.db[state.currentUser];
+            document.querySelectorAll(".pts-display").forEach(e => e.innerText = user.points);
+            document.querySelectorAll(".userName").forEach(e => e.innerText = state.currentUser);
+            document.getElementById("stats-itens").innerText = user.history.length;
+            
+            // Lógica de Rank
+            let rank = "Bronze";
+            let color = "#cd7f32";
+            let perc = (user.points / 1000) * 100;
+            if(user.points > 500) { rank = "Prata"; color = "#bdc3c7"; }
+            if(user.points > 1000) { rank = "Ouro"; color = "#f1c40f"; perc = 100; }
+            document.getElementById("rank-text").innerText = rank;
+            document.getElementById("progress-bar").style.width = perc + "%";
+            document.getElementById("nivelUser").innerText = rank;
+
+            document.getElementById("my-coupons").innerHTML = user.rewards.map(r => `
+                <div class="coupon-card" style="border-left-color:var(--danger)">
+                    <div><strong>${r.label}</strong><br><code>Código: ${r.code}</code></div>
+                </div>
+            `).join("");
+
+            // Ranking
+            const sorted = Object.entries(state.db).sort((a,b) => b[1].points - a[1].points).slice(0, 5);
+            document.getElementById("rankingList").innerHTML = sorted.map((u, i) => `
+                <div style="display:flex; justify-content:space-between; padding:15px; border-bottom:1px solid #eee">
+                    <span>${i+1}º ${u[0]}</span>
+                    <b>${u[1].points} pts</b>
+                </div>
+            `).join("");
+        }
+
+        function initApp() {
+            if(state.currentUser) {
+                document.getElementById("login").style.display = "none";
+                document.getElementById("header-main").style.display = "block";
+                document.getElementById("nav-main").style.display = "flex";
+                showTab('home');
+            }
+        }
+        window.onload = initApp;
+    </script>
+</body>
+</html>
